@@ -1297,12 +1297,12 @@
                   <span class="kashida-title">الكاشيدة ✨</span>
                   <small>تمدّ حرفًا في مكان مدروس من كل كلمة، مثل: مبروك ← مبـروك</small>
                 </span>
-                <input type="checkbox" id="kashidaToggle" role="switch" />
+                <input type="checkbox" id="kashidaToggle" role="switch" checked />
                 <span class="kashida-switch" aria-hidden="true"></span>
               </label>
-              <div class="kashida-levels" id="kashidaLevels" hidden>
-                <button type="button" class="kashida-level active" data-level="1">خفيف</button>
-                <button type="button" class="kashida-level" data-level="2">متوسط</button>
+              <div class="kashida-levels" id="kashidaLevels">
+                <button type="button" class="kashida-level" data-level="1">خفيف</button>
+                <button type="button" class="kashida-level active" data-level="2">متوسط</button>
                 <button type="button" class="kashida-level" data-level="3">فخم</button>
               </div>
               <div class="kashida-note" id="kashidaNote"></div>
@@ -1563,8 +1563,9 @@
 
       // خطوط تجاهل فيها الخط حرف المد (عرضه صفر) — اختُبرت الخطوط الـ14 في 2026-12-18
       const KASHIDA_UNSUPPORTED_FONTS = new Set(["ArefRuqaa"]);
-      let kashidaEnabled = false;
-      let kashidaLevel = 1;
+      // الافتراضي: الكاشيدة مفعّلة على المستوى المتوسط
+      let kashidaEnabled = true;
+      let kashidaLevel = 2;
 
       function kashidaActive() {
         return kashidaEnabled && !KASHIDA_UNSUPPORTED_FONTS.has(selectedFont);
@@ -1800,6 +1801,8 @@
         });
       }
 
+      // المتصفح قد يسترجع حالة المفتاح عند إعادة تحميل الصفحة؛ نطابق المتغير معه
+      kashidaEnabled = $("kashidaToggle").checked;
       render();
     </script>
   <script src="assets/js/display-format.js?v=1.0.0" defer></script>
