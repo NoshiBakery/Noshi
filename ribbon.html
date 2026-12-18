@@ -508,6 +508,109 @@
       .font-item.active .font-name {
         color: var(--primary-dark);
       }
+      .kashida-box {
+        margin-top: 10px;
+        background: #fffaf7;
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 11px 12px;
+      }
+      .kashida-toggle {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        cursor: pointer;
+      }
+      .kashida-text {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+      }
+      .kashida-title {
+        font-size: 12px;
+        font-weight: 800;
+      }
+      .kashida-text small {
+        font-size: 11px;
+        color: var(--muted);
+        line-height: 1.6;
+      }
+      .kashida-toggle input {
+        position: absolute;
+        opacity: 0;
+        width: 1px;
+        height: 1px;
+      }
+      .kashida-switch {
+        flex: 0 0 auto;
+        width: 42px;
+        height: 24px;
+        border-radius: 999px;
+        background: #e6d6cd;
+        position: relative;
+        transition: 0.18s;
+      }
+      .kashida-switch::after {
+        content: "";
+        position: absolute;
+        top: 3px;
+        right: 3px;
+        width: 18px;
+        height: 18px;
+        border-radius: 50%;
+        background: #fff;
+        box-shadow: 0 1px 4px rgba(62, 39, 35, 0.2);
+        transition: 0.18s;
+      }
+      .kashida-toggle input:checked + .kashida-switch {
+        background: var(--primary);
+      }
+      .kashida-toggle input:checked + .kashida-switch::after {
+        right: 21px;
+      }
+      .kashida-toggle input:focus-visible + .kashida-switch {
+        box-shadow: 0 0 0 4px rgba(156, 75, 99, 0.18);
+      }
+      .kashida-toggle input:disabled + .kashida-switch {
+        opacity: 0.45;
+      }
+      .kashida-levels {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 6px;
+        margin-top: 10px;
+      }
+      .kashida-levels[hidden] {
+        display: none;
+      }
+      .kashida-level {
+        height: 36px;
+        border: 1px solid var(--border);
+        border-radius: 11px;
+        background: #fff;
+        color: var(--ink);
+        font-family: inherit;
+        font-size: 12px;
+        font-weight: 800;
+        cursor: pointer;
+        transition: 0.18s;
+      }
+      .kashida-level.active {
+        background: var(--primary);
+        border-color: var(--primary);
+        color: #fff;
+      }
+      .kashida-note {
+        display: none;
+        margin-top: 8px;
+        font-size: 11px;
+        color: var(--primary-dark);
+        line-height: 1.6;
+      }
+      .kashida-note.show {
+        display: block;
+      }
       @keyframes fontPop {
         from {
           opacity: 0;
@@ -1188,6 +1291,22 @@
                 </button>
               </div>
             </div>
+            <div class="kashida-box" id="kashidaBox">
+              <label class="kashida-toggle" for="kashidaToggle">
+                <span class="kashida-text">
+                  <span class="kashida-title">الكاشيدة ✨</span>
+                  <small>تمدّ حرفًا في مكان مدروس من كل كلمة، مثل: مبروك ← مبـروك</small>
+                </span>
+                <input type="checkbox" id="kashidaToggle" role="switch" />
+                <span class="kashida-switch" aria-hidden="true"></span>
+              </label>
+              <div class="kashida-levels" id="kashidaLevels" hidden>
+                <button type="button" class="kashida-level active" data-level="1">خفيف</button>
+                <button type="button" class="kashida-level" data-level="2">متوسط</button>
+                <button type="button" class="kashida-level" data-level="3">فخم</button>
+              </div>
+              <div class="kashida-note" id="kashidaNote"></div>
+            </div>
           </div>
 
           <div class="section">
@@ -1338,6 +1457,141 @@
       const WORKER_API_URL =
         "https://noshi-ribbon-api.mremadcraftplugins.workers.dev";
 
+      // ===== الكاشيدة: مد مدروس لحرف واحد في كل كلمة =====
+      // تُضاف حروف المد (ـ) إلى النص نفسه، فيظهر الطلب ممدودًا في المعاينة واللوحة وتيليجرام.
+      const KASHIDA = "\u0640";
+      const KASHIDA_LEVELS = { 1: 1, 2: 2, 3: 3 };
+      // حروف تتصل من الجهتين (يمكن المد بعدها)
+      const DUAL_JOINING = new Set("بتثجحخسشصضطظعغفقكلمنهيئىپچگڤکی");
+      // حروف تتصل بما قبلها فقط
+      const RIGHT_JOINING = new Set("اأإآٱدذرزوؤةژ");
+      const ALEFS = new Set("اأإآٱ");
+      const SEEN_SAD = new Set("سشصض");
+      const BAA_LIKE = new Set("بتثنيئپ");
+      const ARABIC_MARK = /[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06DC\u06DF-\u06E8\u06EA-\u06ED]/;
+
+      function kashidaJoins(ch) {
+        return DUAL_JOINING.has(ch) || RIGHT_JOINING.has(ch);
+      }
+
+      // أفضل موضع للمد داخل كلمة واحدة: يعاد رقم الحرف الذي يأتي المد بعده، أو -1
+      function bestKashidaSlot(letters) {
+        const n = letters.length;
+        if (n < 3) return -1;
+        const word = letters.join("");
+        if (word.includes("لله")) return -1; // لفظ الجلالة لا يُمد
+        let best = -1;
+        let bestRank = 99;
+        for (let i = 0; i < n - 1; i++) {
+          const cur = letters[i];
+          const next = letters[i + 1];
+          if (!DUAL_JOINING.has(cur) || !kashidaJoins(next)) continue;
+          if (cur === "ل" && ALEFS.has(next)) continue; // لا تكسر «لا»
+          if (i === 1 && letters[0] === "ا" && cur === "ل") continue; // لا مد بعد «ال» التعريف
+          const isLast = i + 1 === n - 1;
+          let rank;
+          if (SEEN_SAD.has(cur)) rank = 1; // سـ صـ: المد التقليدي الأجمل
+          else if (isLast && "ةه".includes(next)) rank = 2;
+          else if (isLast && "دذ".includes(next)) rank = 2;
+          else if (isLast && ("اطظلك".includes(next) || ALEFS.has(next))) rank = 3;
+          else if (BAA_LIKE.has(next) && i + 2 === n - 1 && "رزيى".includes(letters[n - 1])) rank = 4;
+          else if ("رز".includes(next)) rank = 4; // قبل الراء: مبـروك
+          else if (isLast && "وعغقف".includes(next)) rank = 5;
+          else if (isLast) rank = 6;
+          else rank = 7;
+          // عند التساوي نفضّل الموضع الأقرب لنهاية الكلمة
+          if (rank <= bestRank) {
+            bestRank = rank;
+            best = i;
+          }
+        }
+        return best;
+      }
+
+      // يمد كلمة واحدة (مع الحفاظ على الحركات بعد حروفها)
+      function kashidaWord(word, length) {
+        if (word.includes(KASHIDA)) return word; // العميلة مدّت بنفسها
+        // نمد الجزء العربي فقط، ونترك علامات الترقيم والإيموجي الملاصقة كما هي
+        const match = /^([^\u0621-\u064A\u0671-\u06D3]*)([\u0621-\u065F\u0670-\u06D3\u06D6-\u06ED]+)([^\u0621-\u064A\u0671-\u06D3]*)$/u.exec(word);
+        if (!match) return word;
+        return match[1] + kashidaCore(match[2], length) + match[3];
+      }
+
+      function kashidaCore(word, length) {
+        const units = [];
+        for (const ch of word) {
+          if (ARABIC_MARK.test(ch) && units.length) units[units.length - 1] += ch;
+          else units.push(ch);
+        }
+        const letters = units.map((u) => u[0]);
+        if (!letters.every((ch) => DUAL_JOINING.has(ch) || RIGHT_JOINING.has(ch) || ch === "ء")) {
+          return word;
+        }
+        const slot = bestKashidaSlot(letters);
+        if (slot < 0) return word;
+        units[slot] += KASHIDA.repeat(length);
+        return units.join("");
+      }
+
+      function kashidaText(text, length) {
+        return text.split(/(\s+)/).map((part) => (/^\s+$/.test(part) || !part ? part : kashidaWord(part, length))).join("");
+      }
+
+      // يطبّق المستوى، وإن تجاوز النص حد السطر يقلّل المد حتى يناسب الحد
+      function applyKashida(text, level, maxLength) {
+        if (!text) return { text, reduced: false };
+        const wanted = KASHIDA_LEVELS[level] || 1;
+        for (let length = wanted; length >= 1; length--) {
+          const result = kashidaText(text, length);
+          if (result.length <= maxLength) return { text: result, reduced: length !== wanted };
+        }
+        // حتى المد الخفيف طويل: نمد الكلمات من البداية ما دام النص داخل الحد
+        const parts = text.split(/(\s+)/);
+        let current = text;
+        for (let i = 0; i < parts.length; i++) {
+          if (!parts[i] || /^\s+$/.test(parts[i])) continue;
+          const candidateParts = parts.slice();
+          candidateParts[i] = kashidaWord(parts[i], 1);
+          const candidate = candidateParts.join("");
+          if (candidate.length <= maxLength) {
+            parts[i] = candidateParts[i];
+            current = candidate;
+          }
+        }
+        return { text: current, reduced: true };
+      }
+
+      // خطوط تجاهل فيها الخط حرف المد (عرضه صفر) — اختُبرت الخطوط الـ14 في 2026-12-18
+      const KASHIDA_UNSUPPORTED_FONTS = new Set(["ArefRuqaa"]);
+      let kashidaEnabled = false;
+      let kashidaLevel = 1;
+
+      function kashidaActive() {
+        return kashidaEnabled && !KASHIDA_UNSUPPORTED_FONTS.has(selectedFont);
+      }
+
+      // السطور كما ستظهر في المعاينة وتُرسل لنوشي
+      function designLines() {
+        const l1 = $("line1").value,
+          l2 = $("line2").value;
+        if (!kashidaActive()) return { l1, l2, reduced: false };
+        const r1 = applyKashida(l1, kashidaLevel, 70);
+        const r2 = applyKashida(l2, kashidaLevel, 40);
+        return { l1: r1.text, l2: r2.text, reduced: r1.reduced || r2.reduced };
+      }
+
+      function updateKashidaUi(reduced) {
+        const unsupported = KASHIDA_UNSUPPORTED_FONTS.has(selectedFont);
+        $("kashidaToggle").disabled = unsupported;
+        $("kashidaLevels").hidden = !kashidaEnabled || unsupported;
+        const note = $("kashidaNote");
+        let text = "";
+        if (unsupported) text = "هذا الخط ما يدعم الكاشيدة، جربيها مع خط ثاني 🤍";
+        else if (kashidaEnabled && reduced) text = "خففنا المد شوي علشان تناسب العبارة طول السطر";
+        note.textContent = text;
+        note.classList.toggle("show", !!text);
+      }
+
       function updatePreviewScale() {
         const stage = document.querySelector(".stage");
         const wrap = document.querySelector(".ribbon-wrap");
@@ -1358,13 +1612,15 @@
       }
 
       function render() {
-        const l1 = $("line1").value,
-          l2 = $("line2").value;
+        const raw1 = $("line1").value,
+          raw2 = $("line2").value;
+        const { l1, l2, reduced } = designLines();
+        updateKashidaUi(reduced);
         const fontSample =
           [l1.trim(), l2.trim()].filter(Boolean).join(" • ") ||
           "الحمدلله على سلامتك";
-        $("count1").textContent = l1.length;
-        $("count2").textContent = l2.length;
+        $("count1").textContent = raw1.length;
+        $("count2").textContent = raw2.length;
         renderAppleEmoji($("preview1"), l1);
         renderAppleEmoji($("preview2"), l2);
         document
@@ -1389,6 +1645,19 @@
         $(id).addEventListener("input", render);
         $(id).addEventListener("change", render);
       });
+      $("kashidaToggle").addEventListener("change", () => {
+        kashidaEnabled = $("kashidaToggle").checked;
+        render();
+      });
+      document.querySelectorAll(".kashida-level").forEach((button) =>
+        button.addEventListener("click", () => {
+          kashidaLevel = Number(button.dataset.level) || 1;
+          document
+            .querySelectorAll(".kashida-level")
+            .forEach((x) => x.classList.toggle("active", x === button));
+          render();
+        }),
+      );
       $("fontTrigger").addEventListener("click", () => {
         $("fontMenu").classList.toggle("show");
         $("fontTrigger").classList.toggle("open");
@@ -1464,8 +1733,7 @@
 
       $("submitBtn").addEventListener("click", async () => {
         const name = $("customerName").value.trim();
-        const line1 = $("line1").value;
-        const line2 = $("line2").value;
+        const { l1: line1, l2: line2 } = designLines();
 
         $("errorNote").style.display = "none";
         $("customerName").classList.remove("invalid");
@@ -1504,6 +1772,7 @@
               fontSize: +$("fontSize").value,
               ribbonColor: "#FFFFFF",
               textColor: "#000000",
+              kashida: kashidaActive() ? { level: kashidaLevel } : false,
             },
           });
 
