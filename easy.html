@@ -38,7 +38,6 @@
   .top .wrap { padding-block: 10px 12px; }
   .top-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
   .step-text { font-weight: 700; font-size: 1.375rem; color: var(--berry-dark); }
-  .help { display: inline-flex; align-items: center; min-height: 48px; padding: 6px 16px; border: 2px solid var(--green); border-radius: 14px; color: var(--green); background: #fff; font-weight: 700; font-size: 1.125rem; text-decoration: none; }
   .bars { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin-top: 10px; }
   .bars i { height: 10px; border-radius: 5px; background: #eadcd4; }
   .bars i.on { background: var(--berry); }
@@ -47,7 +46,6 @@
   main { padding-block: 22px 190px; }
   h1 { font-size: 1.875rem; line-height: 1.35; outline: none; text-wrap: balance; }
   .lead { margin-top: 6px; color: var(--muted); }
-  .listen { margin-top: 12px; min-height: 48px; padding: 6px 16px; border-radius: 14px; border: 2px solid var(--line); background: #fff; font-weight: 700; font-size: 1.125rem; }
   h2 { font-size: 1.5rem; margin: 30px 0 12px; color: var(--berry-dark); }
 
   .products { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
@@ -113,7 +111,7 @@
   .ticket strong { display: block; font-size: 2.5rem; line-height: 1.2; }
   .stack { display: grid; gap: 14px; margin-top: 24px; }
 
-  @media (max-width: 360px) { .step-text { font-size: 1.1875rem; white-space: nowrap; } .help { padding-inline: 10px; font-size: 1rem; white-space: nowrap; } }
+  @media (max-width: 360px) { .step-text { font-size: 1.1875rem; white-space: nowrap; } }
   @media (max-width: 340px) { .products, .choices.two { grid-template-columns: 1fr; } }
   @media (min-width: 560px) { .products { grid-template-columns: repeat(3, 1fr); } }
 </style>
@@ -124,7 +122,6 @@
     <div class="wrap">
       <div class="top-row">
         <span class="step-text" id="stepText"></span>
-        <a class="help" id="help" target="_blank" rel="noopener">أحتاج مساعدة</a>
       </div>
       <div class="bars" id="bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
     </div>
@@ -154,14 +151,14 @@
     // تظهر في ملاحظات الطلب عند نوشي ليُعرف أن الطلب من هذه الصفحة.
     const ORDER_NOTE = "من صفحة الطلب السهل";
     const GROUPS = [
-      ["التاوة والخلايا والفطائر", ["p03", "p04", "p18", "p19", "p20", "p22", "p23", "p30"]],
-      ["الكيك", ["p05", "p06", "p07", "p08", "p09", "p10", "p11", "p13", "p14", "p15", "p17", "p31"]],
-      ["حلا بالحبة", ["p01", "p02", "p12", "p16", "p21", "p24", "p25", "p26", "p27", "p28", "p29"]],
-      ["أصناف ثانية", null], // أي منتج جديد يظهر هنا تلقائيًا
+      ["منتجاتنا", ["p03", "p04", "p18", "p19", "p20", "p22", "p23", "p30"]],
+      ["الكيك والحلا", ["p05", "p06", "p07", "p08", "p09", "p10", "p11", "p13", "p14", "p15", "p17", "p31",
+        "p01", "p02", "p12", "p16", "p21", "p24", "p25", "p26", "p27", "p28", "p29"]],
+      ["منتجات ثانية", null], // أي منتج جديد يظهر هنا تلقائيًا
       ["إضافات مع الطلب", ["p32", "p34", "p33"]],
     ];
     const PERIODS = [
-      ["الصبح", 360, 690], ["الظهر", 720, 870], ["العصر", 900, 1050], ["المغرب والعشاء", 1080, 1230], ["الليل", 1260, 1440],
+      ["الصبح", 360, 690], ["الظهر", 720, 900], ["العصر", 900, 1050], ["المغرب والعشاء", 1080, 1230], ["الليل", 1260, 1440],
     ];
 
     const products = window.NOSHI_PRODUCTS || [];
@@ -176,7 +173,6 @@
     const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
     const num = (v) => `<span class="num">${Number(v).toLocaleString("en-US", { maximumFractionDigits: 2 })}</span>`;
     const money = (v) => `${num(v)} ريال`;
-    const plainMoney = (v) => `${Number(v).toLocaleString("en-US", { maximumFractionDigits: 2 })} ريال`;
     const productById = (id) => products.find((p) => p.id === id);
     const thumb = (p) => `<img src="${esc(p.image.replace(/\.webp$/, "-480.webp"))}" data-full="${esc(p.image)}" alt="" loading="lazy" />`;
 
@@ -225,6 +221,7 @@
       return [`${h % 12 || 12}:${String(m % 60).padStart(2, "0")}`, m === 720 ? "الظهر" : m === 1440 ? "نص الليل" : h < 12 ? "صباحًا" : "مساءً"];
     }
     const timeHtml = (m) => { const [t, p] = timeParts(m); return `<span class="num">${t}</span> ${p}`; };
+    const clock = (m) => `<span class="num">${timeParts(m)[0]}</span>`;
     function slots(from, to, date) {
       const n = now(), out = [];
       for (let m = from; m <= to; m += 30) if (date > n.date || (date === n.date && m > n.minutes)) out.push(m);
@@ -259,14 +256,28 @@
     const phoneNice = (v) => phoneE164(v).replace(/^966(\d{2})(\d{3})(\d{4})$/, "0$1 $2 $3");
 
     /* ---------- واتساب ---------- */
-    const wa = (text) => `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(text)}`;
-    function orderText() {
-      const lines = state.items.map((i) => { const d = details(i); return `• ${productById(i.id).name}${d ? ` (${d})` : ""} × ${i.q}`; });
-      if (state.zone) lines.push(`التوصيل: ${ZONES[state.zone].label}`);
-      if (dateOk()) lines.push(`اليوم: ${weekday(state.date)} ${state.date.replace(/-/g, "/")}`);
-      if (timeOk()) lines.push(`الوقت: ${timeParts(toMinutes(state.time)).join(" ")}`);
-      if (phoneE164(state.phone)) lines.push(`الجوال: 0${phoneE164(state.phone).slice(3)}`);
-      return lines.join("\n");
+    // نفس رسالة cart-v7.js ونفس رابط فتح التطبيق ونفس العد التنازلي (30 ثانية).
+    const HANDOFF_SECONDS = 30;
+    let handoffTimer = null;
+    const orderMessage = (n) => ["السلام عليكم 🧁", "لدي طلب من نوشي وأرغب بمتابعته.", "", `رقم الطلب: #${n}`].join("\n");
+    function stopHandoff() { clearInterval(handoffTimer); handoffTimer = null; }
+    function openWhatsApp() {
+      stopHandoff();
+      if (!state.done) return;
+      const url = `whatsapp://send?phone=${WHATSAPP}&text=${encodeURIComponent(orderMessage(state.done.number))}`;
+      state.done.opened = true; // بعد أول تحويل لا يتكرر التحويل التلقائي عند الرجوع للصفحة
+      save();
+      show(cur, true);
+      if (!DEMO) window.location.href = url;
+    }
+    function startHandoff() {
+      let left = HANDOFF_SECONDS;
+      handoffTimer = setInterval(() => {
+        left -= 1;
+        const el = $("countdown");
+        if (el) el.textContent = Math.max(left, 0);
+        if (left <= 0) openWhatsApp();
+      }, 1000);
     }
 
     /* ---------- التنقل: زر الرجوع في الجوال يرجع خطوة ولا يخرج من الصفحة ---------- */
@@ -319,17 +330,13 @@
     if ("scrollRestoration" in history) history.scrollRestoration = "manual";
 
     /* ---------- الشاشات ---------- */
-    let spoken = "";
     function paint(title, lead, body, bar, stepNo) {
-      spoken = `${title}. ${lead || ""}`;
-      view.innerHTML = `<h1 tabindex="-1">${esc(title)}</h1>${lead ? `<p class="lead">${esc(lead)}</p>` : ""}` +
-        `<button class="listen" data-act="listen" ${arabicVoice ? "" : "hidden"}>🔊 اسمعوا الشرح</button>${body}`;
+      view.innerHTML = `<h1 tabindex="-1">${esc(title)}</h1>${lead ? `<p class="lead">${esc(lead)}</p>` : ""}` + body;
       barIn.innerHTML = bar || "";
       $("bar").hidden = !bar;
       $("bars").hidden = !stepNo;
       $("stepText").textContent = stepNo ? `الخطوة ${stepNo} من 6` : "نوشي بيكري";
       [...$("bars").children].forEach((b, i) => b.classList.toggle("on", i < stepNo));
-      $("help").href = wa(`السلام عليكم، أحتاج مساعدة في الطلب.${stepNo ? `\nوقفت عند الخطوة ${stepNo}: ${title}` : ""}${state.items.length && !state.done ? `\n\nاللي اخترته:\n${orderText()}` : ""}`);
     }
     const backBtn = `<button class="back" data-act="back">رجوع</button>`;
     const nextBtn = (label) => `<button class="next" data-act="next">${label}</button>`;
@@ -345,8 +352,8 @@
           return list.length ? `<h2>${title}</h2><div class="products">${list.map(card).join("")}</div>` : "";
         }).join("");
         const count = state.items.reduce((t, i) => t + i.q, 0);
-        paint("اختاروا الصنف اللي تبغونه", "انزلوا تحت وشوفوا الأصناف، واضغطوا على الصورة اللي تعجبكم.", html,
-          count ? bar(nextBtn("خلصت، التالي"), `اخترتوا ${num(count)}، المجموع ${money(subtotal())}`) : "", 1);
+        paint("اختاروا المنتج اللي تبغونه", "انزلوا تحت وشوفوا المنتجات، واضغطوا على الصورة اللي تعجبكم.", html,
+          count ? bar(nextBtn("انتهيت، التالي"), `اخترتوا ${num(count)}، المجموع ${money(subtotal())}`) : "", 1);
       },
       item() {
         const p = productById(draft.id), cfg = options.config(p);
@@ -373,8 +380,8 @@
       },
       added() {
         const p = productById(draft.id);
-        paint(`انضاف: ${p.name}`, "تبغون صنف ثاني، أو نكمل الطلب؟",
-          `<div class="choices">${choice("more", "", "أبغى صنف ثاني", "نرجع لقائمة الأصناف")}${choice("finish", "", "يكفي، كملوا الطلب", `المجموع ${money(subtotal())}`)}</div>`, "", 1);
+        paint(`تمت إضافة المنتج للسلة: ${p.name}`, "تبغون منتج ثاني؟ أو انتهيتوا من اختيار المنتجات؟",
+          `<div class="choices">${choice("more", "", "أبغى منتج ثاني", "نرجع لقائمة المنتجات")}${choice("finish", "", "انتهيت من اختيار المنتجات", `نكمل الطلب، المجموع ${money(subtotal())}`)}</div>`, "", 1);
       },
       zone() {
         paint("وين نوصل لكم الطلب؟", "اضغطوا على مكانكم.",
@@ -389,16 +396,17 @@
           if (slots(360, 1440, d).length) html += choice("day", d, dayName(d), `<span class="num">${d.replace(/-/g, "/")}</span>`, state.date === d);
         }
         paint("أي يوم تبغون الطلب؟", "اضغطوا على اليوم المناسب لكم.",
-          `<div class="choices">${html}</div>${dayCount < 56 ? `<button class="plain" data-act="moredays">أبغى يوم أبعد</button>` : ""}`,
+          `<div class="choices">${html}</div>${dayCount < 364 ? `<button class="plain" data-act="moredays">أبغى يوم أبعد</button>` : ""}`,
           bar(backBtn + (dateOk() ? nextBtn("التالي") : "")), 3);
       },
       time() {
         const picked = timeOk() ? toMinutes(state.time) : -1;
         const foot = bar(backBtn + (picked >= 0 ? nextBtn("التالي") : ""));
         if (period < 0) {
+          const pickedPeriod = PERIODS.findIndex(([, a, b]) => picked >= a && picked <= b);
           const html = PERIODS.map(([name, a, b], i) => {
             const s = slots(a, b, state.date);
-            return s.length ? choice("period", i, name, `من ${timeHtml(s[0])} إلى ${timeHtml(b)}`, picked >= a && picked <= b) : "";
+            return s.length ? choice("period", i, name, `من ${clock(s[0])} إلى ${clock(b)}${b === 1440 ? " نص الليل" : ""}`, i === pickedPeriod) : "";
           }).join("");
           return paint("متى نوصله لكم؟", `${dayName(state.date)}. اضغطوا على الوقت المناسب.`, `<div class="choices">${html}</div>`, foot, 4);
         }
@@ -421,8 +429,8 @@
           </div>`).join("");
         const info = (label, value, target) => `<div class="row"><div class="row-top"><div><small>${label}</small><b>${value}</b></div><button class="edit" data-act="change" data-val="${target}" aria-label="تغيير ${label}">تغيير</button></div></div>`;
         paint("تأكدوا من طلبكم", "إذا كل شي صحيح، اضغطوا الزر الأخضر تحت.",
-          `<div id="sendError">${sendError}</div><h2>الأصناف</h2>${rows}
-           <button class="plain" data-act="change" data-val="pick">أضيفوا صنف ثاني</button>
+          `<div id="sendError">${sendError}</div><h2>المنتجات</h2>${rows}
+           <button class="plain" data-act="change" data-val="pick">أضيفوا منتج ثاني</button>
            <h2>التوصيل</h2>
            ${info("المكان", `${ZONES[state.zone].label} <small>التوصيل ${money(ZONES[state.zone].fee)}</small>`, "zone")}
            ${info("اليوم", `${dayName(state.date)} <small><span class="num">${state.date.replace(/-/g, "/")}</span></small>`, "day")}
@@ -436,9 +444,11 @@
         paint(DEMO ? "انتهت التجربة" : "وصلنا طلبكم", "",
           `<p class="center lead">${DEMO ? "هذي الشاشة اللي تظهر للزبون بعد الإرسال. ما انرسل أي طلب." : "شكرًا لكم، الله يعطيكم العافية."}</p>
            <div class="ticket center">رقم الطلب<strong class="num">#${esc(n)}</strong></div>
-           <p class="center"><b>باقي شي واحد:</b> أرسلوا لنا موقع البيت على الواتساب عشان يوصلكم المندوب.</p>
-           <div class="stack"><a class="next" href="${esc(wa(`السلام عليكم 🧁\nرقم طلبي: #${n}\nبرسل لكم موقع البيت.`))}" target="_blank" rel="noopener">افتحوا الواتساب</a>
+           <p class="center">أرسلوا رقم الطلب لنا على الواتساب علشان نتابع طلبكم بسهولة.</p>
+           ${state.done.opened ? "" : `<p class="center lead">بيفتح الواتساب لحاله بعد <b class="num" id="countdown">${HANDOFF_SECONDS}</b> ثانية</p>`}
+           <div class="stack"><button class="next" data-act="whatsapp">إرسال رقم الطلب عبر واتساب</button>
            <button class="back" data-act="restart">طلب جديد</button></div>`, "", 0);
+        if (!state.done.opened) startHandoff();
         view.insertAdjacentHTML("afterbegin", `<div class="tick" aria-hidden="true">✓</div>`);
         view.querySelector("h1").classList.add("center");
       },
@@ -463,7 +473,7 @@
     }
 
     function show(v, keepScroll) {
-      stopVoice();
+      stopHandoff();
       cur = allowed(v);
       if (cur.name === "time" && period >= 0 && !slots(PERIODS[period][1], PERIODS[period][2], state.date).length) period = -1;
       screens[cur.name]();
@@ -523,11 +533,11 @@
       del(n) { state.items.splice(Number(n), 1); save(); if (state.items.length) show(cur, true); else { pickScroll = 0; go({ name: "pick" }); } },
       change(name) { changing = true; sendError = ""; go({ name }); },
       restart() { const phone = state.phone; state = blank(); state.phone = phone; save(); changing = false; pickScroll = 0; draft = null; go({ name: "pick" }, true); },
-      listen: speak, send,
+      send, whatsapp: openWhatsApp,
     };
     document.addEventListener("click", (e) => {
       const b = e.target.closest("[data-act]");
-      if (b && !b.disabled && !locked && !(sending && b.dataset.act !== "listen")) actions[b.dataset.act](b.dataset.val, b);
+      if (b && !b.disabled && !locked && !sending) actions[b.dataset.act](b.dataset.val, b);
     });
     view.addEventListener("input", (e) => { if (e.target.id === "phone") {
       const el = e.target, at = el.selectionStart;
@@ -574,33 +584,17 @@
       } catch (err) {
         console.error("Noshi easy order", err);
         sending = false;
-        sendError = `<div class="alert" role="alert">ما قدرنا نرسل الطلب. تأكدوا من الإنترنت واضغطوا «أرسلوا الطلب» مرة ثانية.
-          <div class="stack"><a class="next" target="_blank" rel="noopener" href="${esc(wa(`السلام عليكم، ما قدرت أكمل طلبي من الموقع. هذا طلبي:\n${orderText()}\nالمجموع مع التوصيل: ${plainMoney(total())}`))}">أو أرسلوه بالواتساب</a></div></div>`;
+        sendError = `<div class="alert" role="alert">تعذر اعتماد الطلب الآن. طلبكم محفوظ، تأكدوا من الإنترنت واضغطوا «أرسلوا الطلب» مرة ثانية.</div>`;
         show(cur);
       } finally { clearTimeout(timer); }
-    }
-
-    /* ---------- الشرح الصوتي: يظهر فقط إذا الجهاز فيه صوت عربي ---------- */
-    let arabicVoice = null;
-    function findVoice() {
-      arabicVoice = window.speechSynthesis?.getVoices().find((v) => /^ar/i.test(v.lang)) || null;
-      view.querySelector(".listen")?.toggleAttribute("hidden", !arabicVoice);
-    }
-    function stopVoice() { window.speechSynthesis?.cancel(); }
-    function speak() {
-      stopVoice();
-      const u = new SpeechSynthesisUtterance(spoken);
-      u.voice = arabicVoice; u.lang = arabicVoice.lang; u.rate = 0.85;
-      speechSynthesis.speak(u);
     }
 
     /* ---------- البداية ---------- */
     $("demo").hidden = !DEMO;
     if (!products.length || !offers || !options || !API) {
-      paint("الصفحة ما فتحت كاملة", "حدّثوا الصفحة، أو اضغطوا «أحتاج مساعدة» ونخدمكم على الواتساب.", "", "", 0);
+      paint("الصفحة ما فتحت كاملة", "تأكدوا من الإنترنت ثم حدّثوا الصفحة.", "", "", 0);
       return;
     }
-    if (window.speechSynthesis) { findVoice(); speechSynthesis.addEventListener?.("voiceschanged", findVoice); }
     depth = history.state?.depth || 0;
     go(history.state?.v || { name: state.items.length ? firstMissing() : "pick" }, true);
     // الرجوع للصفحة بعد ساعات: نعيد حساب الأوقات المتاحة.
