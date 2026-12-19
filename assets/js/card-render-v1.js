@@ -16,7 +16,7 @@
 
   // المفاتيح نفسها المستخدمة في ribbon.html وRIBBON_FONTS داخل Worker الشريط.
   const FONTS = {
-    Amiri: ["أميري", "Amiri-Regular.ttf", "truetype"],
+    Amiri: ["أميري (خط الكرت الأصلي)", "Amiri-Regular.ttf", "truetype"],
     Thmanyah: ["ثمانية", "thmanyahsans-Bold.woff2", "woff2"],
     DigitalMadina: ["المدينة الرقمية", "DigitalMadina-NON%20V1.ttf", "truetype"],
     MilanDisplay: ["ميلان", "Milan%20Display%20Black.otf", "opentype"],
