@@ -333,6 +333,15 @@ window.NOSHI_PRODUCTS = Object.freeze([
     showSize: false,
   },
   {
+    id: "p34",
+    name: "كرت رسالة",
+    price: 5,
+    image: "images/card.webp",
+    description:
+      "كرت فاخر بإطار ذهبي مقاس 9 × 5.3 سم نطبع عليه رسالتك، وبعد إتمام الطلب بنتواصل معك ونرسل لك رابط التصميم، وتكتبين رسالتك وتختارين الخط على ذوقك",
+    showSize: false,
+  },
+  {
     id: "p33",
     name: "صحن تقديم",
     price: 10,
