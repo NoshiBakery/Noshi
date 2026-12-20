@@ -1080,7 +1080,6 @@
     const start = document.getElementById("successDesignStart");
     start.textContent = D.buttonText(design, kind, design[kind].done + 1);
     start.href = D.link(kind === "card" ? "card.html" : "ribbon.html", token);
-    document.getElementById("successDesignLater").href = D.link("design.html", token, "&later=1");
   }
 
   elements.items.addEventListener("click", (event) => {

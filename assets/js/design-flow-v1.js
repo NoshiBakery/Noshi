@@ -61,7 +61,7 @@
 
   /* ---------- الرابط الخاص ---------- */
   // الرمز بعد # حتى لا يُرسل للاستضافة ولا يظهر في Referer.
-  const link = (page, token, extra = "") => `${new URL(page, document.baseURI).href}#t=${token}${extra}`;
+  const link = (page, token) => `${new URL(page, document.baseURI).href}#t=${token}`;
   function tokenFromUrl() {
     const token = new URLSearchParams(location.hash.slice(1)).get("t") || "";
     return UUID.test(token) ? token : "";
@@ -173,7 +173,6 @@
     .noshi-linked .designer > * { min-width: 0; }
     .noshi-linked .font-current-preview { white-space: pre-wrap; line-height: 1.6; text-align: right; }
     .noshi-linked .submit { min-height: 64px; font-size: 20px; }
-    .noshi-later { display: block; margin-top: 14px; padding: 14px; text-align: center; color: #793a4f; font-size: 20px; font-weight: 700; text-underline-offset: 6px; }
   `;
   let step = null; // Promise<{order_token, design_slot}> داخل صفحة التصميم المرتبطة فقط
   let stepToken = "";
@@ -190,11 +189,6 @@
     const name = document.getElementById("customerName");
     title.textContent = "لحظة…";
     document.getElementById("submitBtn").textContent = "اعتماد التصميم وإرساله لنوشي";
-    const later = document.createElement("a");
-    later.className = "noshi-later";
-    later.href = link("design.html", stepToken, "&later=1");
-    later.textContent = "أصممها لاحقًا";
-    document.getElementById("errorNote").after(later);
 
     step = load(stepToken).then((data) => {
       const part = data[kind];

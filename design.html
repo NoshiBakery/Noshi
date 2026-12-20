@@ -21,7 +21,6 @@
   .stack { display: grid; gap: 12px; margin-top: 24px; }
   button, a.btn { display: block; width: 100%; min-width: 0; min-height: 60px; padding: 13px 14px; border: 2px solid #9c4b63; border-radius: 18px; background: #fff; color: #793a4f; font: 700 20px/1.5 "Thmanyah", Tahoma, Arial, sans-serif; text-decoration: none; cursor: pointer; }
   button.main, a.main { min-height: 70px; background: #9c4b63; color: #fff; font-size: 23px; }
-  button.plain { border-color: transparent; background: none; text-decoration: underline; text-underline-offset: 6px; }
   button small { display: block; overflow: hidden; color: #725e58; font-size: 18px; font-weight: 400; text-overflow: ellipsis; white-space: nowrap; }
   button:disabled { opacity: .6; cursor: default; }
   button:focus-visible, a:focus-visible { outline: 4px solid #1c62c4; outline-offset: 3px; }
@@ -29,7 +28,6 @@
   .note { margin-top: 12px; color: #8b3434; font-size: 18px; font-weight: 700; }
   .note:empty { display: none; }
   .note.ok { color: #17703d; }
-  .url { margin-top: 14px; padding: 12px; direction: ltr; background: #fdf6ee; border: 1px dashed #d8b3bf; border-radius: 14px; font: 18px/1.5 Tahoma, Arial, sans-serif; overflow-wrap: anywhere; -webkit-user-select: all; user-select: all; }
 </style>
 </head>
 <body>
@@ -38,7 +36,7 @@
   <div id="view" aria-live="polite"><h1>لحظة…</h1></div>
   <noscript>الصفحة تحتاج تشغيل JavaScript. راسلينا واتساب على 0576059229.</noscript>
 </main>
-<script src="assets/js/design-flow-v1.js?v=20261219b"></script>
+<script src="assets/js/design-flow-v1.js?v=20261220b"></script>
 <script>
 "use strict";
 (function () {
@@ -86,16 +84,9 @@
     const body = `${ticket()}<div class="stack">
       <a class="btn main" href="${esc(D.link(kind === "card" ? "card.html" : "ribbon.html", token))}">${D.buttonText(state, kind, slot)}</a>
       ${repeats.map((d) => `<button data-act="repeat" data-kind="${kind}" data-slot="${slot}" data-from="${d.slot}">نفس ${D.nth(kind, d.slot)}<small>${esc(d.text)}</small></button>`).join("")}
-      <button class="plain" data-act="later">أصممها لاحقًا</button></div>`;
+      ${whatsAppButton()}</div>`;
     if (state.ribbon.done + state.card.done) paint(D.arrivedText(state), `باقي لك ${D.leftText(state)}`, body);
     else paint("وصل طلبك بكل حب 💗", D.startText(state), body);
-  }
-
-  function showLater() {
-    paint("ولا يهمك، طلبك وصلنا.", "تقدرين تصممين من هذا الرابط متى ما ناسبك.",
-      `${ticket()}<p class="url">${esc(D.link("design.html", token))}</p>${PAY_NOTE}
-       <div class="stack"><button class="main" data-act="copy">نسخ الرابط</button>${whatsAppButton()}
-       <button class="plain" data-act="now">أصمم الآن</button></div>`);
   }
 
   function showError(error) {
@@ -129,24 +120,10 @@
   }
 
   const actions = {
-    later: showLater,
-    now: refresh,
     retry: refresh,
     whatsapp() {
       const finished = data && !D.pending(counts());
       location.href = D.whatsAppUrl(numberOf(), finished ? "" : token);
-    },
-    async copy() {
-      try {
-        await navigator.clipboard.writeText(D.link("design.html", token));
-        note("✓ انتسخ الرابط", true);
-      } catch (_) {
-        const range = document.createRange();
-        range.selectNodeContents(view.querySelector(".url"));
-        getSelection().removeAllRanges();
-        getSelection().addRange(range);
-        note(document.execCommand("copy") ? "✓ انتسخ الرابط" : "اضغطي مطولًا على الرابط لنسخه", true);
-      }
     },
     async repeat(button) {
       const { kind, slot, from } = button.dataset;
@@ -175,11 +152,7 @@
   window.addEventListener("pageshow", (event) => { if (event.persisted) location.reload(); });
 
   if (!token) showError({ status: 404 });
-  else if (new URLSearchParams(location.hash.slice(1)).has("later")) {
-    showLater();
-    // رقم الطلب من الخادم إن لم يكن محفوظًا على هذا الجهاز
-    if (!numberOf()) D.load(token).then((d) => { data = d; showLater(); }).catch(showError);
-  } else refresh();
+  else refresh();
 })();
 </script>
 </body>
