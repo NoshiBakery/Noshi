@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta
       name="viewport"
-      content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"
+      content="width=device-width,initial-scale=1"
     />
     <meta name="theme-color" content="#9c4b63" />
     <style>
@@ -1398,6 +1398,7 @@
         </button>
       </div>
     </div>
+    <script src="assets/js/design-flow-v1.js?v=20261219b"></script>
     <script>
       const $ = (id) => document.getElementById(id);
 
@@ -1702,6 +1703,7 @@
       });
 
       async function createRibbonOrder(payload) {
+        const linked = await window.NoshiDesign?.stepFields();
         const response = await fetch(`${WORKER_API_URL}/api/orders`, {
           method: "POST",
           headers: {
@@ -1714,6 +1716,7 @@
             font_name: payload.p_font_name,
             font_size: payload.p_font_size,
             design_settings: payload.p_design_settings,
+            ...linked,
           }),
         });
 
@@ -1726,6 +1729,7 @@
 
         if (!response.ok || !result?.success) {
           console.error("Worker API error:", response.status, result);
+          window.NoshiDesign?.stepRejected(response.status);
           throw new Error(result?.error || "تعذر حفظ الطلب");
         }
 
@@ -1777,6 +1781,7 @@
             },
           });
 
+          if (window.NoshiDesign?.finishStep()) return;
           $("orderNumberModal").textContent = order;
           $("orderNumberInline").textContent = order;
           $("successNote").style.display = "block";
@@ -1804,6 +1809,8 @@
       // المتصفح قد يسترجع حالة المفتاح عند إعادة تحميل الصفحة؛ نطابق المتغير معه
       kashidaEnabled = $("kashidaToggle").checked;
       render();
+      // رابط فيه رمز طلب: يفعّل خطوات الطلب؛ بدونه تبقى الصفحة كما هي.
+      window.NoshiDesign?.startStep("ribbon");
     </script>
   <script src="assets/js/display-format.js?v=1.0.0" defer></script>
 </body>

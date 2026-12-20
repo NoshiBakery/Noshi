@@ -1057,6 +1057,7 @@
     </div>
     <script src="assets/js/kashida-v1.js?v=1.0.0"></script>
     <script src="assets/js/card-render-v1.js?v=1.0.1"></script>
+    <script src="assets/js/design-flow-v1.js?v=20261219b"></script>
     <script>
       const $ = (id) => document.getElementById(id);
       const WORKER_API_URL = "https://noshi-ribbon-api.mremadcraftplugins.workers.dev";
@@ -1199,6 +1200,7 @@
 
       async function createCardOrder(design, customerName) {
         const { data, fit, level } = design;
+        const linked = await window.NoshiDesign?.stepFields();
         const response = await fetch(`${WORKER_API_URL}/api/orders`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -1214,10 +1216,12 @@
               quote: data.quote,
               kashida: level ? { level } : false,
             },
+            ...linked,
           }),
         });
         const result = await response.json().catch(() => null);
         if (!response.ok || !result?.success) {
+          window.NoshiDesign?.stepRejected(response.status);
           throw new Error(result?.error || "تعذر حفظ الطلب");
         }
         return String(result.order_number);
@@ -1244,6 +1248,7 @@
         button.textContent = "جاري إرسال الطلب...";
         try {
           const order = await createCardOrder(design, customerName);
+          if (window.NoshiDesign?.finishStep()) return;
           $("orderNumberModal").textContent = order;
           $("orderNumberInline").textContent = order;
           $("successNote").style.display = "block";
@@ -1261,6 +1266,8 @@
 
       window.addEventListener("resize", render);
       selectFont(selectedFont);
+      // رابط فيه رمز طلب: يفعّل خطوات الطلب؛ بدونه تبقى الصفحة كما هي.
+      window.NoshiDesign?.startStep("card");
     </script>
     <script src="assets/js/display-format.js?v=1.0.0" defer></script>
   </body>

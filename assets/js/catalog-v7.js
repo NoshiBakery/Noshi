@@ -105,6 +105,7 @@
     });
     if (cartLink) cartLink.href = cart.cartUrl(cart.pageSource());
 
+    if (!cart.needsUrl()) return;
     // Keep the current catalog URL carrying the latest snapshot too.
     // This prevents losing the cart when the files are previewed directly without a web server.
     try {
@@ -448,6 +449,8 @@
   });
   window.addEventListener("noshi:cart-change", updateCartUI);
   window.addEventListener("storage", updateCartUI);
+  // زر الرجوع يعيد الصفحة من الذاكرة، فنحدّث عدد السلة.
+  window.addEventListener("pageshow", (event) => { if (event.persisted) updateCartUI(); });
 
   renderProducts();
   updateCartUI();

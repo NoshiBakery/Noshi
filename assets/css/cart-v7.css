@@ -1211,7 +1211,7 @@ textarea:focus,
 .delivery-time-hint {
   font-size: 9px;
   line-height: 1.7;
-  white-space: nowrap;
+  white-space: normal;
 }
 .delivery-time-hint .hint-time {
   display: inline-flex;
@@ -1481,6 +1481,24 @@ body.gift-checkout .coupon-action{background:#994b6c;color:white}
 .gift-success-point>span{width:22px;height:22px;flex:0 0 auto;border-radius:50%;
   background:#ead6dd;color:#713f56;display:grid;place-items:center;font-size:12px;font-weight:700}
 .status-dialog-card .gift-success-point p{margin:0;color:#554b4c;font-size:12px;line-height:1.75;text-align:start}
+
+/* Success screen while ribbon/card designs are pending: large text, one primary button. */
+.success-dialog .success-design{display:grid;gap:12px;width:100%;margin-bottom:6px}
+.success-dialog .success-design[hidden]{display:none}
+.success-dialog .success-design p{color:#382a2f;font-size:21px;font-weight:700;line-height:1.6}
+.success-design a{display:grid;place-items:center;min-height:56px;padding:10px 14px;border-radius:17px;
+  color:#793a4f;font-size:20px;font-weight:700;line-height:1.5;text-align:center;text-underline-offset:6px}
+.success-design .success-design-start{min-height:68px;background:#9c4b63;color:#fff;font-size:22px;text-decoration:none;
+  box-shadow:0 12px 26px rgba(156,75,99,.25)}
+.success-dialog.has-designs{max-height:calc(100vh - 20px);max-height:calc(100dvh - 20px);overflow-y:auto}
+.has-designs .success-mark{width:56px;height:56px;margin-bottom:12px}
+.has-designs .order-ticket{margin:14px auto 12px;padding:11px 16px}
+.has-designs .order-ticket>span,
+.has-designs #checkoutGiftSuccessNote>strong,
+.has-designs .status-dialog-card .gift-success-point p{font-size:18px}
+.has-designs #checkoutGiftSuccessNote{margin-top:10px}
+.success-dialog.has-designs .success-close{min-height:56px;margin-top:8px;border:2px solid #b97684;background:#fff;
+  color:#793a4f;font-size:20px;box-shadow:none}
 
 /* Gift explanatory text: readable contrast on the light blush checkout background. */
 .gift-panel .gift-step-tip{color:#533041;font-size:13px;font-weight:500;line-height:1.8}

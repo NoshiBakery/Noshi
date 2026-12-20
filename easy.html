@@ -101,6 +101,7 @@
   .bar-row { display: flex; gap: 12px; }
   .next { flex: 1; min-height: 68px; padding: 8px 12px; border: 0; border-radius: 18px; background: var(--green); color: #fff; font-weight: 700; font-size: 1.5rem; line-height: 1.25; text-align: center; text-decoration: none; }
   .next:disabled { opacity: .65; cursor: default; }
+  a.plain { display: grid; place-items: center; margin-top: 0; }
   a.next { display: flex; align-items: center; justify-content: center; }
   .back { min-height: 68px; padding: 8px 20px; background: #fff; border: 3px solid var(--line); border-radius: 18px; font-weight: 700; font-size: 1.3125rem; }
   .back:only-child { flex: 1; }
@@ -130,10 +131,11 @@
   <div class="bar" id="bar"><div class="wrap" id="barIn"></div></div>
   <noscript><p class="wrap">الصفحة تحتاج تشغيل JavaScript. راسلونا واتساب على 0576059229.</p></noscript>
 
-  <script src="assets/js/products-v5.js"></script>
+  <script src="assets/js/products-v5.js?v=design-20261219"></script>
   <script src="assets/js/offers-v7.js"></script>
   <script src="assets/js/product-options-v1.js"></script>
   <script src="assets/js/order-api-config-v1.js"></script>
+  <script src="assets/js/design-flow-v1.js?v=20261219b"></script>
   <script>
   "use strict";
   /*
@@ -260,11 +262,23 @@
     const HANDOFF_SECONDS = 30;
     let handoffTimer = null;
     const orderMessage = (n) => ["السلام عليكم 🧁", "لدي طلب من نوشي وأرغب بمتابعته.", "", `رقم الطلب: #${n}`].join("\n");
+    // التصاميم الباقية في الطلب (شريط أو كرت)، أو null. design.html تحدّثها بعد كل تصميم.
+    function pendingDesign() {
+      const known = state.done?.token && window.NoshiDesign?.recall(state.done.token);
+      return known && window.NoshiDesign.pending(known) ? known : null;
+    }
+    // الجوال: يفتح تطبيق واتساب مباشرة. الكمبيوتر: رابط wa.me لأن التطبيق قد لا يكون مثبتًا.
+    function whatsAppLink(text) {
+      const query = `text=${encodeURIComponent(text)}`;
+      const mobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform));
+      return mobile ? `whatsapp://send?phone=${WHATSAPP}&${query}` : `https://wa.me/${WHATSAPP}?${query}`;
+    }
     function stopHandoff() { clearInterval(handoffTimer); handoffTimer = null; }
     function openWhatsApp() {
       stopHandoff();
       if (!state.done) return;
-      const url = `whatsapp://send?phone=${WHATSAPP}&text=${encodeURIComponent(orderMessage(state.done.number))}`;
+      const url = pendingDesign() ? window.NoshiDesign.whatsAppUrl(state.done.number, state.done.token)
+        : whatsAppLink(orderMessage(state.done.number));
       state.done.opened = true; // بعد أول تحويل لا يتكرر التحويل التلقائي عند الرجوع للصفحة
       save();
       show(cur, true);
@@ -440,7 +454,19 @@
           bar(backBtn + `<button class="next" data-act="send" ${sending ? "disabled" : ""}>${sending ? "لحظة، نرسل الطلب..." : "أرسلوا الطلب"}</button>`), 6);
       },
       done() {
-        const n = state.done.number;
+        const n = state.done.number, todo = pendingDesign();
+        if (todo) {
+          const D = window.NoshiDesign, kind = D.nextKind(todo), token = state.done.token;
+          paint("وصل طلبك لنوشي! 🎉", "",
+            `<div class="ticket center">رقم طلبك<strong class="num">#${esc(n)}</strong></div>
+             <p class="center"><b>${D.startText(todo)}</b></p>
+             <div class="stack"><a class="next" href="${esc(D.link(kind === "card" ? "card.html" : "ribbon.html", token))}">${D.buttonText(todo, kind, todo[kind].done + 1)}</a>
+             <a class="plain" href="${esc(D.link("design.html", token, "&later=1"))}">أصممها لاحقًا</a>
+             <button class="back" data-act="whatsapp">إرسال رقم الطلب عبر واتساب</button>
+             <button class="back" data-act="restart">طلب جديد</button></div>`, "", 0);
+          view.querySelector("h1").classList.add("center");
+          return;
+        }
         paint(DEMO ? "انتهت التجربة" : "وصلنا طلبكم", "",
           `<p class="center lead">${DEMO ? "هذي الشاشة اللي تظهر للزبون بعد الإرسال. ما انرسل أي طلب." : "شكرًا لكم، الله يعطيكم العافية."}</p>
            <div class="ticket center">رقم الطلب<strong class="num">#${esc(n)}</strong></div>
@@ -556,7 +582,7 @@
       // نفس الطلب = نفس المفتاح، فإعادة المحاولة لا تسجل الطلب مرتين.
       const print = JSON.stringify(body);
       if (state.idem?.print !== print) {
-        state.idem = { print, key: globalThis.crypto?.randomUUID?.() || `noshi-easy-${Date.now()}-${Math.random().toString(36).slice(2)}` };
+        state.idem = { print, key: window.NoshiDesign?.uuid() || globalThis.crypto?.randomUUID?.() || `noshi-easy-${Date.now()}-${Math.random().toString(36).slice(2)}` };
         save();
       }
       return { idempotencyKey: state.idem.key, ...body };
@@ -574,17 +600,29 @@
         else {
           const res = await fetch(API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal: abort.signal });
           data = await res.json().catch(() => null);
-          if (!res.ok || !data?.success || !data?.orderNumber) throw new Error(data?.error || `HTTP_${res.status}`);
+          if (!res.ok || !data?.success || !data?.orderNumber) throw Object.assign(new Error(data?.error || `HTTP_${res.status}`), { status: res.status, fields: data?.fields || [], text: res.status < 500 ? data?.message : "" });
         }
         sending = false;
         const phone = state.phone;
-        state = { ...blank(), phone, done: { number: String(data.orderNumber) } };
+        const number = String(data.orderNumber);
+        state = { ...blank(), phone, done: { number } };
+        // الطلب الذي فيه شريط أو كرت لا يتحول لواتساب تلقائيًا
+        if (!DEMO && window.NoshiDesign?.fromOrder(body.idempotencyKey, number, body.items)) {
+          state.done = { number, token: body.idempotencyKey, opened: true };
+        }
         save();
         go({ name: "done" }, true);
       } catch (err) {
         console.error("Noshi easy order", err);
         sending = false;
-        sendError = `<div class="alert" role="alert">تعذر اعتماد الطلب الآن. طلبكم محفوظ، تأكدوا من الإنترنت واضغطوا «أرسلوا الطلب» مرة ثانية.</div>`;
+        const slotEnded = (err.fields || []).some((f) => f === "deliveryTime" || f === "deliveryDate");
+        const reason = slotEnded ? "الموعد المختار انتهى. اختاروا موعدًا ثانيًا ثم أرسلوا الطلب."
+          : err.message === "TOO_MANY_REQUESTS" ? "وصلتنا طلبات كثيرة من نفس الرقم. انتظروا 10 دقائق ثم أرسلوا الطلب."
+          : err.status && err.status < 500 ? "أحد الأصناف تغيّر أو غير متاح الآن. راجعوا الأصناف ثم أرسلوا الطلب."
+          : err.status ? "تعذر اعتماد الطلب بسبب عطل مؤقت. طلبكم محفوظ، حاولوا بعد دقيقة ولن يتكرر."
+          : "ما وصلنا رد من النظام. طلبكم محفوظ، تأكدوا من الإنترنت واضغطوا «أرسلوا الطلب» مرة ثانية، ولن يتكرر.";
+        sendError = `<div class="alert" role="alert">${reason}</div>`;
+        if (slotEnded) { state.time = ""; save(); changing = true; }
         show(cur);
       } finally { clearTimeout(timer); }
     }
@@ -598,6 +636,8 @@
     depth = history.state?.depth || 0;
     go(history.state?.v || { name: state.items.length ? firstMissing() : "pick" }, true);
     // الرجوع للصفحة بعد ساعات: نعيد حساب الأوقات المتاحة.
+    // الرجوع من صفحة التصميم: نعرض الباقي الصحيح.
+    window.addEventListener("pageshow", (e) => { if (e.persisted && state.done?.token) show(cur, true); });
     document.addEventListener("visibilitychange", () => { if (!document.hidden && !sending && ["day", "time", "review"].includes(cur.name)) show(cur, true); });
   })();
   </script>

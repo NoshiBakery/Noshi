@@ -2,11 +2,11 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, viewport-fit=cover" />
   <title>سلة الطلب | نوشي بيكري</title>
   <meta name="theme-color" content="#8f4058" />
   <link rel="icon" href="images/logo.png" />
-  <link rel="stylesheet" href="assets/css/cart-v7.css?v=options-20261115-gift-symbols-align-20261110" />
+  <link rel="stylesheet" href="assets/css/cart-v7.css?v=20261219b" />
 </head>
 <body>
   <header class="topbar">
@@ -210,6 +210,12 @@
         <strong class="success-order-number" id="successOrderNumber" dir="ltr">—</strong>
       </div>
 
+      <div class="success-design" id="successDesign" hidden>
+        <p id="successDesignText"></p>
+        <a class="success-design-start" id="successDesignStart"></a>
+        <a class="success-design-later" id="successDesignLater">أصممها لاحقًا</a>
+      </div>
+
       <p class="success-message" id="checkoutSuccessMessage">تكرّمًا، أرسل رقم الطلب لنا على الواتساب علشان نتابع طلبك بسهولة.</p>
       <div class="gift-success-next" id="checkoutGiftSuccessNote" hidden>
         <strong>وش يصير بعد الطلب؟</strong>
@@ -236,11 +242,12 @@
     </div>
   </dialog>
 
-  <script src="assets/js/products-v5.js?v=card-20261218" defer></script>
+  <script src="assets/js/products-v5.js?v=design-20261219" defer></script>
   <script src="assets/js/offers-v7.js" defer></script>
   <script src="assets/js/product-options-v1.js?v=options-20261115" defer></script>
-  <script src="assets/js/cart-store-v7.js?v=options-20261115" defer></script>
+  <script src="assets/js/cart-store-v7.js?v=20261219b" defer></script>
   <script src="assets/js/order-api-config-v1.js" defer></script>
-  <script src="assets/js/cart-v7.js?v=options-20261115" defer></script><script src="assets/js/display-format.js?v=1.0.0" defer></script>
+  <script src="assets/js/design-flow-v1.js?v=20261219b" defer></script>
+  <script src="assets/js/cart-v7.js?v=20261219b" defer></script><script src="assets/js/display-format.js?v=1.0.0" defer></script>
 </body>
 </html>

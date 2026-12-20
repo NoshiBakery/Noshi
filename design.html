@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="robots" content="noindex" />
+<meta name="referrer" content="no-referrer" />
+<meta name="theme-color" content="#9c4b63" />
+<title>تصاميم طلبك | نوشي بيكري</title>
+<link rel="icon" href="images/logo.png" />
+<style>
+  @font-face { font-family: "Thmanyah"; src: url("fonts/thmanyahsans-Regular.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+  @font-face { font-family: "Thmanyah"; src: url("fonts/thmanyahsans-Bold.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+  * { box-sizing: border-box; margin: 0; }
+  body { min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; padding: 18px; background: #fdf6ee; color: #3e2723; font: 20px/1.7 "Thmanyah", Tahoma, Arial, sans-serif; }
+  main { width: 100%; max-width: 460px; padding: 26px 20px 22px; text-align: center; background: #fff; border: 1px solid #ead9cf; border-radius: 28px; box-shadow: 0 18px 50px rgba(74, 44, 39, .1); }
+  .logo { width: 76px; height: 76px; object-fit: contain; }
+  h1 { margin-top: 8px; font-size: 27px; line-height: 1.45; outline: none; text-wrap: balance; }
+  .lead { margin-top: 8px; font-size: 21px; }
+  .ticket { margin-top: 12px; color: #725e58; font-size: 19px; }
+  .stack { display: grid; gap: 12px; margin-top: 24px; }
+  button, a.btn { display: block; width: 100%; min-width: 0; min-height: 60px; padding: 13px 14px; border: 2px solid #9c4b63; border-radius: 18px; background: #fff; color: #793a4f; font: 700 20px/1.5 "Thmanyah", Tahoma, Arial, sans-serif; text-decoration: none; cursor: pointer; }
+  button.main, a.main { min-height: 70px; background: #9c4b63; color: #fff; font-size: 23px; }
+  button.plain { border-color: transparent; background: none; text-decoration: underline; text-underline-offset: 6px; }
+  button small { display: block; overflow: hidden; color: #725e58; font-size: 18px; font-weight: 400; text-overflow: ellipsis; white-space: nowrap; }
+  button:disabled { opacity: .6; cursor: default; }
+  button:focus-visible, a:focus-visible { outline: 4px solid #1c62c4; outline-offset: 3px; }
+  .note { margin-top: 12px; color: #8b3434; font-size: 18px; font-weight: 700; }
+  .note:empty { display: none; }
+  .note.ok { color: #17703d; }
+  .url { margin-top: 14px; padding: 12px; direction: ltr; background: #fdf6ee; border: 1px dashed #d8b3bf; border-radius: 14px; font: 18px/1.5 Tahoma, Arial, sans-serif; overflow-wrap: anywhere; -webkit-user-select: all; user-select: all; }
+</style>
+</head>
+<body>
+<main>
+  <img class="logo" src="images/logo-480.webp" alt="نوشي بيكري" />
+  <div id="view" aria-live="polite"><h1>لحظة…</h1></div>
+  <noscript>الصفحة تحتاج تشغيل JavaScript. راسلينا واتساب على 0576059229.</noscript>
+</main>
+<script src="assets/js/design-flow-v1.js?v=20261219b"></script>
+<script>
+"use strict";
+(function () {
+  const D = window.NoshiDesign;
+  const view = document.getElementById("view");
+  const token = D.tokenFromUrl();
+  const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+  const orderNo = (n) => `<bdi dir="ltr">#${esc(n)}</bdi>`;
+  let data = null; // آخر رد من الخادم
+  let busy = false;
+
+  function paint(title, lead, body) {
+    view.innerHTML = `<h1 tabindex="-1">${title}</h1>${lead ? `<p class="lead">${lead}</p>` : ""}${body}<p class="note" id="note" role="status"></p>`;
+    window.scrollTo(0, 0);
+    view.querySelector("h1").focus({ preventScroll: true });
+  }
+  function note(text, ok) {
+    const el = document.getElementById("note");
+    el.textContent = text;
+    el.classList.toggle("ok", !!ok);
+  }
+  const numberOf = () => data?.order_number || D.recall(token)?.number || "";
+  const ticket = () => (numberOf() ? `<p class="ticket">رقم طلبك <b>${orderNo(numberOf())}</b></p>` : "");
+  const whatsAppButton = (cls = "") => (numberOf() ? `<button class="${cls}" data-act="whatsapp">إرسال رقم الطلب عبر واتساب</button>` : "");
+  function counts() {
+    const part = (kind) => ({ total: data[kind].total, done: data[kind].done.length });
+    return { ribbon: part("ribbon"), card: part("card") };
+  }
+
+  function showStep() {
+    const state = counts();
+    if (!D.pending(state)) {
+      const many = state.ribbon.total + state.card.total > 1;
+      paint(many ? "وصلتنا كل تصاميمك 🎉" : "وصلنا تصميمك 🎉",
+        `${many ? "بنجهزها" : "بنجهزه"} مع طلبك ${orderNo(data.order_number)}، شكرًا لك 💕`,
+        `<div class="stack">${whatsAppButton()}</div>`);
+      return;
+    }
+    const kind = D.nextKind(state);
+    const slot = D.nextSlot(data[kind]);
+    const done = data[kind].done;
+    // الأول، ومعه آخر تصميم إن كان مختلفًا عنه
+    const repeats = done.filter((d, i) => i === 0 || (i === done.length - 1 && d.text !== done[0].text));
+    const body = `${ticket()}<div class="stack">
+      <a class="btn main" href="${esc(D.link(kind === "card" ? "card.html" : "ribbon.html", token))}">${D.buttonText(state, kind, slot)}</a>
+      ${repeats.map((d) => `<button data-act="repeat" data-kind="${kind}" data-slot="${slot}" data-from="${d.slot}">نفس ${D.nth(kind, d.slot)}<small>${esc(d.text)}</small></button>`).join("")}
+      <button class="plain" data-act="later">أصممها لاحقًا</button></div>`;
+    if (state.ribbon.done + state.card.done) paint(D.arrivedText(state), `باقي لك ${D.leftText(state)}`, body);
+    else paint("وصل طلبك لنوشي! 🎉", D.startText(state), body);
+  }
+
+  function showLater() {
+    paint("ولا يهمك، طلبك وصلنا.", "تقدرين تصممين من هذا الرابط متى ما ناسبك.",
+      `${ticket()}<p class="url">${esc(D.link("design.html", token))}</p>
+       <div class="stack"><button class="main" data-act="copy">نسخ الرابط</button>${whatsAppButton()}
+       <button class="plain" data-act="now">أصمم الآن</button></div>`);
+  }
+
+  function showError(error) {
+    const retry = `<button class="main" data-act="retry">حاولي مرة ثانية</button>`;
+    if (!error?.status) {
+      return paint("ما قدرنا نفتح الصفحة", "تأكدي من الإنترنت وحاولي مرة ثانية.",
+        `${ticket()}<div class="stack">${retry}${whatsAppButton()}</div>`);
+    }
+    if (error.code === "ORDER_REJECTED") {
+      return paint("هذا الطلب غير متاح للتصميم", "تواصلي معنا واتساب ونساعدك.",
+        `${ticket()}<div class="stack">${whatsAppButton("main")}</div>`);
+    }
+    // الربط غير جاهز أو الرابط غير معروف: الطلب نفسه لا يتأثر
+    if (numberOf()) {
+      return paint("طلبك وصلنا ✅", "التصميم من هذا الرابط غير متاح الآن، بنتواصل معك ونرسل لك رابط التصميم.",
+        `${ticket()}<div class="stack">${retry}${whatsAppButton()}</div>`);
+    }
+    if (error.status >= 500) {
+      return paint("التصميم غير متاح الآن", "حاولي بعد شوي، أو راسلينا واتساب.", `<div class="stack">${retry}</div>`);
+    }
+    paint("الرابط غير صحيح", `تأكدي من نسخ الرابط كامل، أو راسلينا واتساب على <bdi dir="ltr">0576059229</bdi>.`, "");
+  }
+
+  async function refresh() {
+    try {
+      data = await D.load(token);
+      showStep();
+    } catch (error) {
+      showError(error);
+    }
+  }
+
+  const actions = {
+    later: showLater,
+    now: refresh,
+    retry: refresh,
+    whatsapp() {
+      const finished = data && !D.pending(counts());
+      location.href = D.whatsAppUrl(numberOf(), finished ? "" : token);
+    },
+    async copy() {
+      try {
+        await navigator.clipboard.writeText(D.link("design.html", token));
+        note("✓ انتسخ الرابط", true);
+      } catch (_) {
+        const range = document.createRange();
+        range.selectNodeContents(view.querySelector(".url"));
+        getSelection().removeAllRanges();
+        getSelection().addRange(range);
+        note(document.execCommand("copy") ? "✓ انتسخ الرابط" : "اضغطي مطولًا على الرابط لنسخه", true);
+      }
+    },
+    async repeat(button) {
+      const { kind, slot, from } = button.dataset;
+      const buttons = [...view.querySelectorAll("button")];
+      busy = true;
+      buttons.forEach((b) => { b.disabled = true; });
+      note("لحظة، نرسل التصميم…", true);
+      try {
+        await D.repeat(token, kind, Number(slot), Number(from));
+        await refresh();
+      } catch (error) {
+        if (error.status === 409 || error.status === 404) await refresh();
+        else {
+          buttons.forEach((b) => { b.disabled = false; });
+          note("تعذر الإرسال، حاولي مرة ثانية.");
+        }
+      } finally { busy = false; }
+    },
+  };
+  view.addEventListener("click", (event) => {
+    const button = event.target.closest("[data-act]");
+    if (button && !button.disabled && !busy) actions[button.dataset.act](button);
+  });
+
+  window.addEventListener("hashchange", () => location.reload());
+  window.addEventListener("pageshow", (event) => { if (event.persisted) location.reload(); });
+
+  if (!token) showError({ status: 404 });
+  else if (new URLSearchParams(location.hash.slice(1)).has("later")) {
+    showLater();
+    // رقم الطلب من الخادم إن لم يكن محفوظًا على هذا الجهاز
+    if (!numberOf()) D.load(token).then((d) => { data = d; showLater(); }).catch(showError);
+  } else refresh();
+})();
+</script>
+</body>
+</html>

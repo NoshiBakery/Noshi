@@ -784,7 +784,8 @@
     } catch (_) {
       /* create a fresh key below */
     }
-    const key = globalThis.crypto?.randomUUID?.() || `noshi-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    // UUID دائمًا: هو نفسه رمز رابط التصميم الخاص.
+    const key = window.NoshiDesign?.uuid() || globalThis.crypto?.randomUUID?.() || `noshi-${Date.now()}-${Math.random().toString(36).slice(2)}`;
     writeStorage(IDEMPOTENCY_KEY, JSON.stringify({ key, fingerprint }));
     return key;
   }
@@ -812,7 +813,7 @@
     elements.brand.href = href;
     elements.emptyBack.href = href;
 
-    const next = `cart.html?from=${encodeURIComponent(source)}&cart=${cart.encode(cart.read())}`;
+    const next = `cart.html?from=${encodeURIComponent(source)}${cart.needsUrl() ? `&cart=${cart.encode(cart.read())}` : ""}`;
     try {
       history.replaceState(null, "", next);
     } catch (_) {
@@ -961,10 +962,18 @@
       const phones=normalizePhone(gift.senderPhone.value) && normalizePhone(gift.recipientPhone.value);
       const message=gift.message.value.trim();
       const ok=names && phones && message && message.length<=600 && giftTheme() && giftMode() && gift.consent.checked;
-      gift.error.textContent=ok?"":"أكملي أسماء وجوالات المُهدية والمستلمة ورسالة الهدية والقالب وطريقة الموعد والموافقة على التواصل.";
-      if(!ok) invalid.push(document.getElementById("giftSection"));
+      const symbols=/[<>]/.test(gift.sender.value+gift.recipient.value);
+      gift.error.textContent=symbols?"الأسماء ما تقبل الرمزين < و >. اكتبي الاسم فقط.":ok?"":"أكملي أسماء وجوالات المُهدية والمستلمة ورسالة الهدية والقالب وطريقة الموعد والموافقة على التواصل.";
+      if(!ok || symbols) invalid.push(document.getElementById("giftSection"));
     }
     return { valid: invalid.length === 0, first: invalid[0] || null, delivery, phone: gift.enabled.checked?normalizePhone(gift.senderPhone.value):phone };
+  }
+
+  // الجوال: يفتح تطبيق واتساب مباشرة. الكمبيوتر: رابط wa.me لأن التطبيق قد لا يكون مثبتًا.
+  function whatsAppLink(text) {
+    const query = `text=${encodeURIComponent(text)}`;
+    const mobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform));
+    return mobile ? `whatsapp://send?phone=${WHATSAPP_NUMBER}&${query}` : `https://wa.me/${WHATSAPP_NUMBER}?${query}`;
   }
 
   function buildMessage(orderNumber) {
@@ -1012,19 +1021,65 @@
 
   async function createOrder(result) {
     if (!apiConfigured()) throw new Error("ORDER_API_NOT_CONFIGURED");
-    const response = await fetch(ORDER_API_URL, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(orderPayload(result)),
-    });
-
-    let data = null;
-    try { data = await response.json(); } catch (_) { /* no-op */ }
+    const payload = orderPayload(result);
+    const abort = new AbortController();
+    const timer = window.setTimeout(() => abort.abort(), 45000);
+    let response, data = null;
+    try {
+      response = await fetch(ORDER_API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+        signal: abort.signal,
+      });
+      data = await response.json().catch(() => null);
+    } finally { window.clearTimeout(timer); }
     if (!response.ok || !data?.success || !data?.orderNumber) {
-      const message = data?.message || data?.error || `HTTP_${response.status}`;
-      throw new Error(message);
+      const error = new Error(data?.error || `HTTP_${response.status}`);
+      error.code = data?.error || "";
+      error.status = response.status;
+      error.fields = Array.isArray(data?.fields) ? data.fields : [];
+      error.customerMessage = response.status < 500 ? String(data?.message || "") : "";
+      throw error;
     }
-    return data;
+    return { orderNumber: data.orderNumber, token: payload.idempotencyKey, items: payload.items };
+  }
+
+  // سبب واضح لكل حالة، بدل رسالة واحدة لكل الأخطاء.
+  function orderErrorMessage(error) {
+    if (error?.message === "ORDER_API_NOT_CONFIGURED") return "نسخة الطلبات التجريبية تحتاج وضع رابط Cloudflare Worker أولًا.";
+    if (error?.message === "COUPON_CART_CHANGED") return "تغيرت السلة، يرجى تطبيق كود الخصم مرة أخرى.";
+    if (/COUPON|NO_ELIGIBLE_PRODUCTS/.test(error?.code || "")) {
+      const reason = error.customerMessage || "كود الخصم غير متاح حاليًا.";
+      clearCoupon(reason);
+      renderCouponTotal();
+      return `${reason} أزلنا الكود؛ راجعي الإجمالي ثم اعتمدي الطلب.`;
+    }
+    if (error?.code === "VALIDATION_ERROR") {
+      const names = { phone: "رقم الجوال", delivery: "نطاق التوصيل", deliveryDate: "تاريخ التوصيل", deliveryTime: "وقت التوصيل",
+        notes: "الملاحظات", items: "أصناف السلة", gift: "بيانات الهدية" };
+      const wrong = error.fields.map((field) => names[field]).filter(Boolean);
+      if (error.fields.includes("deliveryTime") || error.fields.includes("deliveryDate")) populateTimeOptions();
+      return wrong.length ? `راجعي: ${wrong.join("، ")}. ثم اعتمدي الطلب مرة ثانية.` : "راجعي بيانات الطلب ثم اعتمديه مرة ثانية.";
+    }
+    if (error?.customerMessage) return error.customerMessage;
+    if (!error?.status) return "ما وصلنا رد من النظام. سلتك محفوظة؛ تأكدي من الإنترنت واضغطي اعتماد الطلب مرة ثانية، ولن يتكرر الطلب.";
+    return "تعذر اعتماد الطلب الآن بسبب عطل مؤقت. سلتك محفوظة؛ حاولي بعد دقيقة، ولن يتكرر الطلب.";
+  }
+
+  // شريط أو كرت في الطلب: نعرض زر التصميم بدل التحويل التلقائي لواتساب.
+  function showDesignStep(token, design) {
+    elements.successDialog.classList.toggle("has-designs", !!design);
+    document.getElementById("successDesign").hidden = !design;
+    document.querySelector(".success-heading p").hidden = !!design;
+    if (!design) return;
+    const D = window.NoshiDesign;
+    const kind = D.nextKind(design);
+    document.getElementById("successDesignText").textContent = D.startText(design);
+    const start = document.getElementById("successDesignStart");
+    start.textContent = D.buttonText(design, kind, design[kind].done + 1);
+    start.href = D.link(kind === "card" ? "card.html" : "ribbon.html", token);
+    document.getElementById("successDesignLater").href = D.link("design.html", token, "&later=1");
   }
 
   elements.items.addEventListener("click", (event) => {
@@ -1126,7 +1181,11 @@
       const data = await createOrder(result);
       const orderNumber = String(data.orderNumber);
       const message = buildMessage(orderNumber);
-      lastWhatsAppUrl = `whatsapp://send?phone=${WHATSAPP_NUMBER}&text=${encodeURIComponent(message)}`;
+      let design = window.NoshiDesign?.fromOrder(data.token, orderNumber, data.items) || null;
+      if (design && !window.NoshiDesign.pending(design)) design = null;
+      lastWhatsAppUrl = design
+        ? window.NoshiDesign.whatsAppUrl(orderNumber, data.token)
+        : whatsAppLink(message);
 
       elements.successOrderNumber.textContent = `#${orderNumber}`;
       const completedGift = gift.enabled.checked;
@@ -1135,24 +1194,19 @@
       resetIdempotency();
       render();
       resetSuccessDialog();
+      showDesignStep(data.token, design);
       openDialog(elements.successDialog);
       // Keep the original success ticket, countdown, WhatsApp button and handoff.
       // Both order types keep the original success ticket and WhatsApp handoff.
       // Keep the original message for ordinary orders; gifts get concise, separate steps.
-      document.getElementById("checkoutSuccessMessage").hidden = completedGift;
+      document.getElementById("checkoutSuccessMessage").hidden = completedGift || !!design;
       document.getElementById("checkoutGiftSuccessNote").hidden = !completedGift;
-      document.getElementById("checkoutWhatsappHandoff").hidden = false;
+      document.getElementById("checkoutWhatsappHandoff").hidden = !!design;
       elements.successWhatsApp.hidden = false;
-      startWhatsAppCountdown(30);
+      if (!design) startWhatsAppCountdown(30);
     } catch (error) {
       console.error("Noshi order error", error);
-      if (error?.message === "ORDER_API_NOT_CONFIGURED") {
-        elements.formMessage.textContent = "نسخة الطلبات التجريبية تحتاج وضع رابط Cloudflare Worker أولًا.";
-      } else {
-elements.formMessage.textContent =
-  error?.message === "COUPON_CART_CHANGED"
-    ? "تغيرت السلة، يرجى تطبيق كود الخصم مرة أخرى."
-    : "تعذر اعتماد الطلب الآن. لم يتم تفريغ السلة؛ حاولي مرة أخرى.";      }
+      elements.formMessage.textContent = orderErrorMessage(error);
       setSubmitting(false);
     }
   });

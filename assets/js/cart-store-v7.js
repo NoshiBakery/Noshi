@@ -222,12 +222,31 @@
     }
   }
 
+  // السلة داخل الرابط احتياط فقط: ملف مفتوح مباشرة، أو متصفح يمنع التخزين.
+  let urlNeeded = null;
+  function needsUrl() {
+    if (urlNeeded === null) {
+      urlNeeded = global.location.protocol === "file:";
+      try {
+        global.localStorage.setItem("noshi-storage-test", "1");
+        global.localStorage.removeItem("noshi-storage-test");
+      } catch (_) { urlNeeded = true; }
+    }
+    return urlNeeded;
+  }
+
   function importFromUrl() {
     const params = new URLSearchParams(global.location.search);
+    if (!params.has("cart")) return false;
     const incoming = decode(params.get("cart"));
-    if (!incoming) return false;
-    write(incoming);
-    return true;
+    if (incoming) write(incoming);
+    // نقرأ السلة من الرابط مرة واحدة ثم نحذفها منه، حتى لا يرجع طلب معتمد عند الرجوع أو التحديث.
+    if (!needsUrl()) {
+      params.delete("cart");
+      const query = params.toString();
+      try { global.history.replaceState(global.history.state, "", global.location.pathname + (query ? `?${query}` : "") + global.location.hash); } catch (_) { /* no-op */ }
+    }
+    return Boolean(incoming);
   }
 
   function pageSource() {
@@ -238,12 +257,12 @@
   }
 
   function cartUrl(source = pageSource()) {
-    return `cart.html?from=${encodeURIComponent(source)}&cart=${encode(read())}`;
+    return `cart.html?from=${encodeURIComponent(source)}${needsUrl() ? `&cart=${encode(read())}` : ""}`;
   }
 
   function catalogUrl(source = "order") {
     const filename = source === "index" ? "index.html" : source === "g" ? "g.html" : "order.html";
-    return `${filename}?cart=${encode(read())}#products`;
+    return `${filename}${needsUrl() ? `?cart=${encode(read())}` : ""}#products`;
   }
 
   global.NoshiCart = Object.freeze({
@@ -262,6 +281,7 @@
     encode,
     decode,
     importFromUrl,
+    needsUrl,
     pageSource,
     cartUrl,
     catalogUrl,
