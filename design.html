@@ -25,6 +25,7 @@
   button small { display: block; overflow: hidden; color: #725e58; font-size: 18px; font-weight: 400; text-overflow: ellipsis; white-space: nowrap; }
   button:disabled { opacity: .6; cursor: default; }
   button:focus-visible, a:focus-visible { outline: 4px solid #1c62c4; outline-offset: 3px; }
+  .pay-note { margin-top: 18px; padding: 14px 16px; border-radius: 16px; background: #f1f6ee; color: #2f4a2a; font-size: 18px; font-weight: 700; }
   .note { margin-top: 12px; color: #8b3434; font-size: 18px; font-weight: 700; }
   .note:empty { display: none; }
   .note.ok { color: #17703d; }
@@ -46,6 +47,7 @@
   const token = D.tokenFromUrl();
   const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
   const orderNo = (n) => `<bdi dir="ltr">#${esc(n)}</bdi>`;
+  const PAY_NOTE = `<p class="pay-note">سيتم مراجعة طلبك، وبعد تأكيده نزودك بالحساب البنكي للتحويل 💳</p>`;
   let data = null; // آخر رد من الخادم
   let busy = false;
 
@@ -73,7 +75,7 @@
       const many = state.ribbon.total + state.card.total > 1;
       paint(many ? "وصلتنا كل تصاميمك 🎉" : "وصلنا تصميمك 🎉",
         `${many ? "بنجهزها" : "بنجهزه"} مع طلبك ${orderNo(data.order_number)}، شكرًا لك 💕`,
-        `<div class="stack">${whatsAppButton()}</div>`);
+        `${PAY_NOTE}<div class="stack">${whatsAppButton()}</div>`);
       return;
     }
     const kind = D.nextKind(state);
@@ -86,12 +88,12 @@
       ${repeats.map((d) => `<button data-act="repeat" data-kind="${kind}" data-slot="${slot}" data-from="${d.slot}">نفس ${D.nth(kind, d.slot)}<small>${esc(d.text)}</small></button>`).join("")}
       <button class="plain" data-act="later">أصممها لاحقًا</button></div>`;
     if (state.ribbon.done + state.card.done) paint(D.arrivedText(state), `باقي لك ${D.leftText(state)}`, body);
-    else paint("وصل طلبك لنوشي! 🎉", D.startText(state), body);
+    else paint("وصل طلبك بكل حب 💗", D.startText(state), body);
   }
 
   function showLater() {
     paint("ولا يهمك، طلبك وصلنا.", "تقدرين تصممين من هذا الرابط متى ما ناسبك.",
-      `${ticket()}<p class="url">${esc(D.link("design.html", token))}</p>
+      `${ticket()}<p class="url">${esc(D.link("design.html", token))}</p>${PAY_NOTE}
        <div class="stack"><button class="main" data-act="copy">نسخ الرابط</button>${whatsAppButton()}
        <button class="plain" data-act="now">أصمم الآن</button></div>`);
   }

@@ -46,6 +46,7 @@
   main { padding-block: 22px 190px; }
   h1 { font-size: 1.875rem; line-height: 1.35; outline: none; text-wrap: balance; }
   .lead { margin-top: 6px; color: var(--muted); }
+  .pay-note { margin-block: 12px; padding: 14px 16px; border-radius: 16px; background: #f1f6ee; color: #2f4a2a; font-weight: 700; text-align: center; }
   h2 { font-size: 1.5rem; margin: 30px 0 12px; color: var(--berry-dark); }
 
   .products { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
@@ -260,6 +261,7 @@
     /* ---------- واتساب ---------- */
     // نفس رسالة cart-v7.js ونفس رابط فتح التطبيق ونفس العد التنازلي (30 ثانية).
     const HANDOFF_SECONDS = 30;
+    const PAY_NOTE = "سيتم مراجعة طلبكم، وبعد تأكيده نزودكم بالحساب البنكي للتحويل 💳";
     let handoffTimer = null;
     const orderMessage = (n) => ["السلام عليكم 🧁", "لدي طلب من نوشي وأرغب بمتابعته.", "", `رقم الطلب: #${n}`].join("\n");
     // التصاميم الباقية في الطلب (شريط أو كرت)، أو null. design.html تحدّثها بعد كل تصميم.
@@ -457,19 +459,21 @@
         const n = state.done.number, todo = pendingDesign();
         if (todo) {
           const D = window.NoshiDesign, kind = D.nextKind(todo), token = state.done.token;
-          paint("وصل طلبك لنوشي! 🎉", "",
+          paint("وصل طلبكم بكل حب 💗", "",
             `<div class="ticket center">رقم طلبك<strong class="num">#${esc(n)}</strong></div>
              <p class="center"><b>${D.startText(todo)}</b></p>
              <div class="stack"><a class="next" href="${esc(D.link(kind === "card" ? "card.html" : "ribbon.html", token))}">${D.buttonText(todo, kind, todo[kind].done + 1)}</a>
              <a class="plain" href="${esc(D.link("design.html", token, "&later=1"))}">أصممها لاحقًا</a>
+             <p class="pay-note">${PAY_NOTE}</p>
              <button class="back" data-act="whatsapp">إرسال رقم الطلب عبر واتساب</button>
              <button class="back" data-act="restart">طلب جديد</button></div>`, "", 0);
           view.querySelector("h1").classList.add("center");
           return;
         }
-        paint(DEMO ? "انتهت التجربة" : "وصلنا طلبكم", "",
+        paint(DEMO ? "انتهت التجربة" : "وصل طلبكم بكل حب 💗", "",
           `<p class="center lead">${DEMO ? "هذي الشاشة اللي تظهر للزبون بعد الإرسال. ما انرسل أي طلب." : "شكرًا لكم، الله يعطيكم العافية."}</p>
            <div class="ticket center">رقم الطلب<strong class="num">#${esc(n)}</strong></div>
+           <p class="pay-note">${PAY_NOTE}</p>
            <p class="center">أرسلوا رقم الطلب لنا على الواتساب علشان نتابع طلبكم بسهولة.</p>
            ${state.done.opened ? "" : `<p class="center lead">بيفتح الواتساب لحاله بعد <b class="num" id="countdown">${HANDOFF_SECONDS}</b> ثانية</p>`}
            <div class="stack"><button class="next" data-act="whatsapp">إرسال رقم الطلب عبر واتساب</button>

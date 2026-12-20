@@ -1482,6 +1482,11 @@ body.gift-checkout .coupon-action{background:#994b6c;color:white}
   background:#ead6dd;color:#713f56;display:grid;place-items:center;font-size:12px;font-weight:700}
 .status-dialog-card .gift-success-point p{margin:0;color:#554b4c;font-size:12px;line-height:1.75;text-align:start}
 
+/* ملاحظة الدفع بعد الطلب */
+.status-dialog-card .payment-note{width:100%;max-width:345px;box-sizing:border-box;margin:0 auto 12px;padding:12px 14px;
+  border-radius:15px;background:#f1f6ee;color:#2f4a2a;font-size:15px;font-weight:700;line-height:1.8}
+.has-designs .status-dialog-card .payment-note{font-size:18px}
+
 /* Success screen while ribbon/card designs are pending: large text, one primary button. */
 .success-dialog .success-design{display:grid;gap:12px;width:100%;margin-bottom:6px}
 .success-dialog .success-design[hidden]{display:none}

@@ -410,7 +410,8 @@
 
   function openWhatsApp() {
     stopWhatsAppCountdown();
-    showThanksPanel();
+    // باقي تصميم: تبقى الشاشة حتى تلقى العميلة زر التصميم إذا رجعت من واتساب.
+    if (!elements.successDialog.classList.contains("has-designs")) showThanksPanel();
     if (lastWhatsAppUrl) window.location.href = lastWhatsAppUrl;
   }
 
