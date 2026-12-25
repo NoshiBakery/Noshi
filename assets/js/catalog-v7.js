@@ -230,11 +230,48 @@
       button.classList.toggle("selected", button.dataset.sugarId === activeSugarId));
   }
 
+  // صور الأحجام: كل صورة طبقة ثابتة فوق الصورة الأساسية، والتبديل يغيّر وضوحها فقط.
+  // لا تبديل للصور ولا مؤقتات، فالضغط السريع لا يعلّق ولا يُظهر صورة حجم خاطئ.
+  function sizeTag(text) {
+    const media = modalImage.parentElement;
+    let tag = media.querySelector(".dialog-size-tag");
+    if (!tag) {
+      tag = document.createElement("span");
+      tag.className = "dialog-size-tag";
+      media.appendChild(tag);
+    }
+    if (text) tag.textContent = `الحجم ${text}`;
+    tag.classList.toggle("show", Boolean(text));
+  }
+  function buildSizeLayers(product) {
+    const media = modalImage.parentElement;
+    media.querySelectorAll(".dialog-size-layer").forEach((layer) => layer.remove());
+    sizeTag("");
+    (product.variants || []).forEach((variant) => {
+      if (!variant.image || variant.image === product.image) return;
+      const layer = new Image();
+      layer.className = "dialog-size-layer";
+      layer.alt = "";
+      layer.decoding = "async";
+      layer.dataset.variantId = variant.id;
+      layer.srcset = imageSrcset(variant.image);
+      layer.sizes = modalImage.getAttribute("sizes") || "100vw";
+      layer.src = variant.image;
+      media.insertBefore(layer, modalImage.nextSibling);
+    });
+  }
+  function showSizeImage(product, variant) {
+    modalImage.parentElement.querySelectorAll(".dialog-size-layer").forEach((layer) =>
+      layer.classList.toggle("on", layer.dataset.variantId === variant.id));
+    sizeTag(product.variants.some((item) => item.image) ? variant.name : "");
+  }
+
   function openProduct(productId, trigger) {
     const product = productById(productId);
     if (!product || !modal) return;
     activeProductId = product.id;
     lastTrigger = trigger;
+    buildSizeLayers(product);
     modalImage.src = product.image;
     modalImage.srcset = imageSrcset(product.image);
     modalImage.alt = `صورة ${product.name}`;
@@ -321,11 +358,7 @@
           modalVariantOptions.querySelectorAll(".dialog-variant-button").forEach((item) => item.classList.toggle("selected", item === button));
           modalPrice.innerHTML = priceMarkup(product, variant.id);
           // بعض الأحجام لها صورة خاصة لأن شكلها يختلف (مثل ماتيلدا الكبيرة).
-          const variantImage = variant.image || product.image;
-          if (modalImage.getAttribute("src") !== variantImage) {
-            modalImage.src = variantImage;
-            modalImage.srcset = imageSrcset(variantImage);
-          }
+          showSizeImage(product, variant);
           const selectedPricing = pricingFor(product, variant.id);
           if (modalBadge) modalBadge.textContent = selectedPricing.hasOffer ? `خصم ${number(selectedPricing.percent)}%` : "منتج مميز";
           updateChoiceState(product);
