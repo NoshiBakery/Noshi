@@ -320,6 +320,12 @@
           activeVariantId = variant.id;
           modalVariantOptions.querySelectorAll(".dialog-variant-button").forEach((item) => item.classList.toggle("selected", item === button));
           modalPrice.innerHTML = priceMarkup(product, variant.id);
+          // بعض الأحجام لها صورة خاصة لأن شكلها يختلف (مثل ماتيلدا الكبيرة).
+          const variantImage = variant.image || product.image;
+          if (modalImage.getAttribute("src") !== variantImage) {
+            modalImage.src = variantImage;
+            modalImage.srcset = imageSrcset(variantImage);
+          }
           const selectedPricing = pricingFor(product, variant.id);
           if (modalBadge) modalBadge.textContent = selectedPricing.hasOffer ? `خصم ${number(selectedPricing.percent)}%` : "منتج مميز";
           updateChoiceState(product);

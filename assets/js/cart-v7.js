@@ -151,7 +151,7 @@
       // Do not pass prices, phone numbers, or payment fields to the preview iframe.
       items: cart.lines().map(line => ({
         productId: line.product.id, name: [line.variant ? `${line.product.name} — ${line.variant.name}` : line.product.name, ...options.summary(line.product, line.flourId, line.sugarId)].join(" | "),
-        quantity: line.quantity, description: line.product.description || "", image: line.product.image || ""
+        quantity: line.quantity, description: line.product.description || "", image: line.variant?.image || line.product.image || ""
       }))
     };
   }
@@ -848,7 +848,7 @@
     const summary = options.summary(product,line.flourId,line.sugarId);
     return `
       <article class="cart-item" data-product-id="${product.id}" data-cart-key="${line.key}">
-        <img class="item-image" src="${product.image}" width="64" height="64" alt="صورة ${product.name}" />
+        <img class="item-image" src="${variant?.image || product.image}" width="64" height="64" alt="صورة ${product.name}" />
         <div class="item-content">
           <div class="item-top">
             <div style="min-width:0">

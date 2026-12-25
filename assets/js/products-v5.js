@@ -319,9 +319,16 @@ window.NOSHI_PRODUCTS = Object.freeze([
     id: "p31",
     name: "ماتيلدا كيك",
     price: 75,
+    flourStyle: "cake", flourChoices: ["white", "bran"],
+    flourExtras: { white: 0, bran: 2 },
     image: "images/matilda.webp",
     description: "لو للفن عنوان فــ طبعا هالمنتج عنوانه",
     showSize: false,
+    // الكبير رمزه medium لأن الـWorker يقبل small وmedium فقط. صورته مختلفة لأن شكله مختلف.
+    variants: Object.freeze([
+      Object.freeze({ id: "small", name: "صغير", price: 75 }),
+      Object.freeze({ id: "medium", name: "كبير", price: 108, image: "images/matilda-large.webp" }),
+    ]),
   },
   {
     id: "p32",

@@ -132,7 +132,7 @@
   <div class="bar" id="bar"><div class="wrap" id="barIn"></div></div>
   <noscript><p class="wrap">الصفحة تحتاج تشغيل JavaScript. راسلونا واتساب على 0576059229.</p></noscript>
 
-  <script src="assets/js/products-v5.js?v=design-20261219"></script>
+  <script src="assets/js/products-v5.js?v=matilda-20261225"></script>
   <script src="assets/js/offers-v7.js"></script>
   <script src="assets/js/product-options-v1.js"></script>
   <script src="assets/js/order-api-config-v1.js"></script>
@@ -373,7 +373,9 @@
       },
       item() {
         const p = productById(draft.id), cfg = options.config(p);
-        const head = `<div class="item-head">${thumb(p)}<div><b>${esc(p.name)}</b>${p.showSize && p.size ? esc(p.size) : ""}</div></div>`;
+        // صورة الحجم المختار إن كان له صورة خاصة (مثل ماتيلدا الكبيرة).
+        const vImage = p.variants?.find((v) => v.id === draft.v)?.image;
+        const head = `<div class="item-head">${thumb(vImage ? { ...p, image: vImage } : p)}<div><b>${esc(p.name)}</b>${p.showSize && p.size ? esc(p.size) : ""}</div></div>`;
         let title, body, foot = bar(backBtn);
         const ask = draft.steps[cur.q];
         if (ask === "v") {
