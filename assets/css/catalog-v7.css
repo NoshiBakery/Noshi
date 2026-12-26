@@ -302,7 +302,9 @@ html, body { touch-action: pan-x pan-y; }
   text-align: center;
   overflow-wrap: anywhere;
 }
-.product-dialog .dialog-meta { gap: .55rem; }
+.product-dialog .dialog-meta { gap: .55rem; margin-top: .9rem; }
+/* لما ما فيه «العدد أو الحجم» ياخذ السعر العرض كامل */
+.product-dialog .dialog-pill:has(+ .dialog-pill[hidden]) { grid-column: 1 / -1; }
 .product-dialog .dialog-pill {
   border-color: #dfc7ce;
   background: #fff8f6;

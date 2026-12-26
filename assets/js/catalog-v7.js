@@ -221,7 +221,10 @@
       else {
         const original = options.round(price.originalPrice + extra);
         const final = options.round(original * (1 - price.percent / 100));
-        modalPrice.textContent = `${money(final)}${final !== original ? ` (بدل ${money(original)})` : ""}`;
+        // نفس شكل الكرت: الجديد ثم القديم مشطوب. #modalPrice عنصر flex، فالنص «(بدل …)» كان يتفرق قطع.
+        modalPrice.innerHTML = final !== original
+          ? `<span class="current-product-price sale">${money(final)}</span><span class="original-product-price">${money(original)}</span>`
+          : `<span class="current-product-price">${money(final)}</span>`;
       }
     }
     modalFlourOptions?.querySelectorAll("button").forEach(button =>
