@@ -5,6 +5,8 @@ window.NOSHI_PRODUCTS = Object.freeze([
     id: "p35",
     name: "كيكة الدخن",
     price: 60,
+    flourStyle: "tawa", flourChoices: ["white", "bran"],
+    flourExtras: { white: 0, bran: 2 }, sugarRequired: true,
     image: "images/dukhn.webp",
     description: "محشية قشطة قيمر وتمر، مكس خطييير ولــذيــذ",
     showSize: false,
