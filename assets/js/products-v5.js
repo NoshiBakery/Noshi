@@ -331,6 +331,14 @@ window.NOSHI_PRODUCTS = Object.freeze([
     ]),
   },
   {
+    id: "p35",
+    name: "كيكة الدخن",
+    price: 60,
+    image: "images/dukhn.webp",
+    description: "خير الدخن بحشوة التمر ورشة السمسم… خفيفة وتشبع ولذيذة",
+    showSize: false,
+  },
+  {
     id: "p32",
     name: "شريط عبارة",
     price: 5,
