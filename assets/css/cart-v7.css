@@ -618,6 +618,11 @@ textarea:focus,
   text-decoration: line-through;
   text-decoration-thickness: 1px;
 }
+/* display-format.js يلف السعر في inline-flex، والشطب ما يوصل لداخله، فنشطب العناصر الداخلية بعد */
+.old-unit-price * {
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
+}
 .sale-unit-price {
   color: var(--rose-dark);
   font-weight: 800;
