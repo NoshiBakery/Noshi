@@ -2,6 +2,14 @@
 
 window.NOSHI_PRODUCTS = Object.freeze([
   {
+    id: "p35",
+    name: "كيكة الدخن",
+    price: 60,
+    image: "images/dukhn.webp",
+    description: "محشية قشطة قيمر وتمر، مكس خطييير ولــذيــذ",
+    showSize: false,
+  },
+  {
     id: "p01",
     name: "كرات الشعيرية",
     price: 65,
@@ -329,14 +337,6 @@ window.NOSHI_PRODUCTS = Object.freeze([
       Object.freeze({ id: "small", name: "صغير", price: 75 }),
       Object.freeze({ id: "medium", name: "كبير", price: 108, image: "images/matilda-large.webp" }),
     ]),
-  },
-  {
-    id: "p35",
-    name: "كيكة الدخن",
-    price: 60,
-    image: "images/dukhn.webp",
-    description: "خير الدخن بحشوة التمر ورشة السمسم… خفيفة وتشبع ولذيذة",
-    showSize: false,
   },
   {
     id: "p32",
